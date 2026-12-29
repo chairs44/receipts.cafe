@@ -5,6 +5,9 @@ const QUEUE_KEY = "receipt-drop:queue";
 const LOG_KEY = "receipt-drop:log";
 const LOG_RETENTION = 10_000;
 
+// Sites besides this one whose own form may send a message here.
+const PARTNER_ORIGINS = new Set(["https://davidsutrin.xyz", "https://www.davidsutrin.xyz"]);
+
 let redis;
 
 function envValue(...names) {
@@ -55,11 +58,11 @@ function requestOrigin(req) {
   return `${protocol}://${host}`;
 }
 
-function isSameOriginJsonRequest(req) {
+function isAllowedJsonRequest(req) {
   const contentType = String(req.headers["content-type"] || "").toLowerCase();
   return contentType.startsWith("application/json")
     && Boolean(req.headers.origin)
-    && req.headers.origin === requestOrigin(req);
+    && (req.headers.origin === requestOrigin(req) || PARTNER_ORIGINS.has(req.headers.origin));
 }
 
 function sanitizeMessage(value, maxChars) {
@@ -81,12 +84,23 @@ async function incrementWithExpiry(key, seconds) {
 }
 
 export default async function handler(req, res) {
+  res.setHeader("Vary", "Origin");
+  if (PARTNER_ORIGINS.has(req.headers.origin)) {
+    res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+    if (req.method === "OPTIONS") {
+      res.setHeader("Access-Control-Allow-Methods", "POST");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader("Access-Control-Max-Age", "86400");
+      return res.status(204).end();
+    }
+  }
+
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ ok: false, error: "Method not allowed." });
   }
 
-  if (!isSameOriginJsonRequest(req)) {
+  if (!isAllowedJsonRequest(req)) {
     return res.status(403).json({ ok: false, error: "Submissions must come from receipts.cafe." });
   }
 
