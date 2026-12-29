@@ -57,7 +57,8 @@ The production path uses the existing Redis queue. The older isolated image edit
 - 10 messages per IP per day
 - 100 messages globally per day
 - Duplicate suppression, link rejection, a honeypot field, and same-origin
-  JSON submission handling
+  JSON submission handling (the contact form on davidsutrin.xyz is the one
+  other site allowed to submit)
 - A private bearer token protects poller routes
 
 These limits are operational safeguards, not a promise that every message prints
