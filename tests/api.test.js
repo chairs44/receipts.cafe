@@ -25,7 +25,7 @@ test('production rejects malformed image crops and mixed submissions before queu
   for(const body of [{kind:'image',raster:'bad'}, {kind:'image',message:'mixed',raster:Buffer.alloc(32768).toString('base64')}]) {
     let code;
     await submit({method:'POST',headers:{host:'receipts.cafe',origin:'https://receipts.cafe','content-type':'application/json'},body},
-      {status(n){code=n;return this},json(){}});
+      {setHeader(){},status(n){code=n;return this},json(){}});
     assert.equal(code,400);
   }
 });
